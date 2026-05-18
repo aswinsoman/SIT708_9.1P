@@ -10,7 +10,7 @@ import android.util.Log;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "lost_found.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2; // Incremented version
 
     public static final String TABLE_NAME = "items";
     public static final String COLUMN_ID = "id";
@@ -20,6 +20,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_DESCRIPTION = "description";
     public static final String COLUMN_DATE = "date";
     public static final String COLUMN_LOCATION = "location";
+    public static final String COLUMN_LAT = "latitude";
+    public static final String COLUMN_LNG = "longitude";
     public static final String COLUMN_CATEGORY = "category";
     public static final String COLUMN_IMAGE = "image";
     public static final String COLUMN_TIMESTAMP = "timestamp";
@@ -38,6 +40,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COLUMN_DESCRIPTION + " TEXT,"
                 + COLUMN_DATE + " TEXT,"
                 + COLUMN_LOCATION + " TEXT,"
+                + COLUMN_LAT + " REAL,"
+                + COLUMN_LNG + " REAL,"
                 + COLUMN_CATEGORY + " TEXT,"
                 + COLUMN_IMAGE + " BLOB,"
                 + COLUMN_TIMESTAMP + " INTEGER" + ")";
@@ -46,11 +50,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_NAME);
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + TABLE_NAME + " ADD COLUMN " + COLUMN_LAT + " REAL");
+            db.execSQL("ALTER TABLE " + TABLE_NAME + " ADD COLUMN " + COLUMN_LNG + " REAL");
+        }
     }
 
-    public long insertItem(String type, String name, String phone, String description, String date, String location, String category, byte[] image, long timestamp) {
+    public long insertItem(String type, String name, String phone, String description, String date, String location, double lat, double lng, String category, byte[] image, long timestamp) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(COLUMN_TYPE, type);
@@ -59,6 +65,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_DESCRIPTION, description);
         values.put(COLUMN_DATE, date);
         values.put(COLUMN_LOCATION, location);
+        values.put(COLUMN_LAT, lat);
+        values.put(COLUMN_LNG, lng);
         values.put(COLUMN_CATEGORY, category);
         values.put(COLUMN_IMAGE, image);
         values.put(COLUMN_TIMESTAMP, timestamp);
@@ -67,10 +75,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return id;
     }
 
-    // Safely get item details WITHOUT the image first (very safe)
     public Item getItemById(int id) {
         SQLiteDatabase db = this.getReadableDatabase();
-        String[] columns = {COLUMN_ID, COLUMN_TYPE, COLUMN_NAME, COLUMN_PHONE, COLUMN_DESCRIPTION, COLUMN_DATE, COLUMN_LOCATION, COLUMN_CATEGORY, COLUMN_TIMESTAMP};
+        String[] columns = {COLUMN_ID, COLUMN_TYPE, COLUMN_NAME, COLUMN_PHONE, COLUMN_DESCRIPTION, COLUMN_DATE, COLUMN_LOCATION, COLUMN_LAT, COLUMN_LNG, COLUMN_CATEGORY, COLUMN_TIMESTAMP};
         try {
             Cursor cursor = db.query(TABLE_NAME, columns, COLUMN_ID + "=?", new String[]{String.valueOf(id)}, null, null, null);
             if (cursor != null && cursor.moveToFirst()) {
@@ -82,6 +89,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_DESCRIPTION)),
                         cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_DATE)),
                         cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_LOCATION)),
+                        cursor.getDouble(cursor.getColumnIndexOrThrow(COLUMN_LAT)),
+                        cursor.getDouble(cursor.getColumnIndexOrThrow(COLUMN_LNG)),
                         cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CATEGORY)),
                         null, 
                         cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_TIMESTAMP))
@@ -95,7 +104,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return null;
     }
 
-    // Try to load the image separately. Catch the crash if it's too big.
+    public Cursor getAllItemsCursor() {
+        SQLiteDatabase db = this.getReadableDatabase();
+        return db.query(TABLE_NAME, null, null, null, null, null, COLUMN_TIMESTAMP + " DESC");
+    }
+
     public byte[] getItemImage(int id) {
         SQLiteDatabase db = this.getReadableDatabase();
         try {

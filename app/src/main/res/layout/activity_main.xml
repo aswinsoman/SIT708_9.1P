@@ -17,6 +17,13 @@
         android:id="@+id/btnShowItems"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="SHOW ALL LOST &amp; FOUND ITEMS" />
+        android:text="SHOW ALL LOST &amp; FOUND ITEMS"
+        android:layout_marginBottom="20dp" />
+
+    <Button
+        android:id="@+id/btnShowOnMap"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SHOW ON MAP" />
 
 </LinearLayout>

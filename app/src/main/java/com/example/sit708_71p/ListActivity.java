@@ -51,7 +51,6 @@ public class ListActivity extends AppCompatActivity {
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 Item selectedItem = itemList.get(position);
                 Intent intent = new Intent(ListActivity.this, DetailActivity.class);
-                // We pass the ID so the DetailActivity can load the full item including the image
                 intent.putExtra("itemId", selectedItem.getId());
                 startActivity(intent);
             }
@@ -68,7 +67,6 @@ public class ListActivity extends AppCompatActivity {
         itemList = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         
-        // We specify the columns we need, EXCLUDING the image BLOB to avoid memory crashes in the list
         String[] columns = {
                 DatabaseHelper.COLUMN_ID,
                 DatabaseHelper.COLUMN_TYPE,
@@ -77,6 +75,8 @@ public class ListActivity extends AppCompatActivity {
                 DatabaseHelper.COLUMN_DESCRIPTION,
                 DatabaseHelper.COLUMN_DATE,
                 DatabaseHelper.COLUMN_LOCATION,
+                DatabaseHelper.COLUMN_LAT,
+                DatabaseHelper.COLUMN_LNG,
                 DatabaseHelper.COLUMN_CATEGORY,
                 DatabaseHelper.COLUMN_TIMESTAMP
         };
@@ -98,8 +98,10 @@ public class ListActivity extends AppCompatActivity {
                         cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DESCRIPTION)),
                         cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DATE)),
                         cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_LOCATION)),
+                        cursor.getDouble(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_LAT)),
+                        cursor.getDouble(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_LNG)),
                         cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_CATEGORY)),
-                        null, // Image is null here for performance
+                        null,
                         cursor.getLong(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_TIMESTAMP))
                 );
                 itemList.add(item);
